@@ -114,7 +114,7 @@ function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   const cornwall = !clean || clean.toLowerCase().startsWith("cornwall central");
   const known = (schools.data?.schools ?? []).some((x) => x.name.toLowerCase() === clean.toLowerCase());
   const m = useMutation({
-    mutationFn: () => api<LeagueState>("/leagues", { body: { name, teamName, school: cornwall ? "" : clean, settings: { maxTeams }, commissionerPledge: { noWageringAccepted, fairPlayAccepted } } }),
+    mutationFn: () => api<LeagueState>("/leagues", { body: { name, teamName, school: cornwall ? "" : clean, settings: { maxTeams }, noWageringPledge: noWageringAccepted, fairPlayPledge: fairPlayAccepted } }),
     onSuccess: (s) => { toast.success("League created"); onClose(); onDone(s.id); },
     onError: (e) => toast.error((e as Error).message),
   });
