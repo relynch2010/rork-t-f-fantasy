@@ -107,17 +107,19 @@ function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
   const [teamName, setTeamName] = useState<string>("");
   const [maxTeams, setMaxTeams] = useState<number>(12);
   const [school, setSchool] = useState<string>("Cornwall Central");
+  const [noWageringAccepted, setNoWageringAccepted] = useState<boolean>(false);
+  const [fairPlayAccepted, setFairPlayAccepted] = useState<boolean>(false);
   const schools = useQuery({ queryKey: ["schools"], queryFn: () => api<{ schools: { name: string; athletes: number }[] }>("/schools"), enabled: open });
   const clean = school.trim();
   const cornwall = !clean || clean.toLowerCase().startsWith("cornwall central");
   const known = (schools.data?.schools ?? []).some((x) => x.name.toLowerCase() === clean.toLowerCase());
   const m = useMutation({
-    mutationFn: () => api<LeagueState>("/leagues", { body: { name, teamName, school: cornwall ? "" : clean, settings: { maxTeams } } }),
+    mutationFn: () => api<LeagueState>("/leagues", { body: { name, teamName, school: cornwall ? "" : clean, settings: { maxTeams }, commissionerPledge: { noWageringAccepted, fairPlayAccepted } } }),
     onSuccess: (s) => { toast.success("League created"); onClose(); onDone(s.id); },
     onError: (e) => toast.error((e as Error).message),
   });
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => { if (!o) { setNoWageringAccepted(false); setFairPlayAccepted(false); onClose(); } }}>
       <DialogContent>
         <DialogHeader><DialogTitle className="font-display text-3xl">New League</DialogTitle></DialogHeader>
         <div className="space-y-4">
@@ -134,9 +136,21 @@ function CreateDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
             </p>
           </div>
           <div className="space-y-1.5"><Label>Max teams ({maxTeams})</Label><input type="range" min={2} max={14} value={maxTeams} onChange={(e) => setMaxTeams(Number(e.target.value))} className="w-full accent-[hsl(var(--td-green))]" /></div>
+          <div className="space-y-3 rounded-xl border border-border p-3">
+            <p className="text-sm font-semibold">Commissioner pledge — required</p>
+            <label className="flex cursor-pointer items-start gap-2 text-sm leading-relaxed">
+              <input type="checkbox" checked={noWageringAccepted} onChange={(e) => setNoWageringAccepted(e.target.checked)} className="mt-1 accent-[hsl(var(--td-green))]" />
+              <span>I confirm this league is completely free: no entry fees, buy-ins, wagers, side bets, cash prizes, or other prizes of value. I will not allow league members to arrange them based on fantasy results or athletic performances.</span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2 text-sm leading-relaxed">
+              <input type="checkbox" checked={fairPlayAccepted} onChange={(e) => setFairPlayAccepted(e.target.checked)} className="mt-1 accent-[hsl(var(--td-green))]" />
+              <span>I agree to enforce fair play: no collusion, self-serving trades, intentional tanking, athlete pressure, event manipulation, harassment, or misuse of commissioner privileges.</span>
+            </label>
+            <p className="text-xs text-muted-foreground">Both confirmations are required to create a league. See the <Link to="/terms" className="text-td-green underline">Terms of Service</Link>.</p>
+          </div>
           <p className="rounded-xl bg-td-surface2 p-3 text-xs text-muted-foreground">Scoring, roster spots, season length, playoffs, waivers and trades are the same in every league. Set the draft time and order in League Settings.</p>
         </div>
-        <DialogFooter><Button className="rounded-full font-bold" disabled={m.isPending} onClick={() => m.mutate()}>Create league</Button></DialogFooter>
+        <DialogFooter><Button className="rounded-full font-bold" disabled={m.isPending || !noWageringAccepted || !fairPlayAccepted} onClick={() => m.mutate()}>Create league</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
